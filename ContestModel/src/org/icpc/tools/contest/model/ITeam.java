@@ -191,4 +191,14 @@ public interface ITeam extends IContestObject, IPosition {
 	 * @return <code>true</code> if the team is hidden, <code>false</code> otherwise
 	 */
 	boolean isHidden();
+
+	/**
+	 * Returns <code>true</code> if the team is shown on the scoreboard but not ranked (shown with a
+	 * "*" rank and not counted in other teams' ranks). Set via the "x_unranked" extension.
+	 *
+	 * @return <code>true</code> if the team is unranked, <code>false</code> otherwise
+	 */
+	default boolean isUnranked() {
+		return false;
+	}
 }

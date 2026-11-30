@@ -14,6 +14,7 @@ public class Result implements IResult {
 	private int numPending;
 	private int numJudged;
 	private long time;
+	private long exactTime;
 	private long penalty;
 	private long pendingPenalty;
 	private double score;
@@ -48,6 +49,21 @@ public class Result implements IResult {
 		return time;
 	}
 
+	/**
+	 * The unrounded contest time of the submission that determined this result.
+	 */
+	public long getExactContestTime() {
+		return exactTime;
+	}
+
+	private void setTime(Contest contest, long contestTime) {
+		exactTime = contestTime;
+		if (contest.isPenaltyInSeconds())
+			time = ContestUtil.ceilTimeToMin(contestTime);
+		else
+			time = ContestUtil.roundTimeToMin(contestTime);
+	}
+
 	@Override
 	public Status getStatus() {
 		return status;
@@ -77,7 +93,7 @@ public class Result implements IResult {
 					if (j.getScore() > score) {
 						score = j.getScore();
 						numJudged++;
-						time = ContestUtil.roundTimeToMin(s.getContestTime());
+						setTime(contest, s.getContestTime());
 					}
 				}
 			}
@@ -105,7 +121,7 @@ public class Result implements IResult {
 			} // else compile or judgement error that doesn't count as an attempt or penalty
 		}
 
-		time = ContestUtil.roundTimeToMin(s.getContestTime());
+		setTime(contest, s.getContestTime());
 
 	}
 

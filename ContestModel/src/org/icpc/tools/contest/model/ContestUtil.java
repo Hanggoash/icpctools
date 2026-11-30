@@ -89,6 +89,23 @@ public class ContestUtil {
 	}
 
 	/**
+	 * Round a contest time up to the next whole minute (used when penalty is ranked to the second
+	 * but displayed in minutes, e.g. 3:35 is shown and counted as 4).
+	 */
+	public static long ceilTimeToMin(long timeMs) {
+		return (timeMs + 59999L) / 60000L * 60000L;
+	}
+
+	/**
+	 * Format a standing's rank for display. Unranked teams (rank 0) are shown as "*".
+	 */
+	public static String formatRank(IStanding standing) {
+		if (standing == null || standing.getRank() <= 0)
+			return "*";
+		return standing.getRank() + "";
+	}
+
+	/**
 	 * Format contest time as a string.
 	 *
 	 * @param time contest time, in ms

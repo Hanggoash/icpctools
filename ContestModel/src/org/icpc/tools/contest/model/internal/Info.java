@@ -29,8 +29,11 @@ public class Info extends ContestObject implements IInfo {
 	private static final String LOCATION = "location";
 	private static final String SCOREBOARD_TYPE = "scoreboard_type";
 	private static final String RGB = "rgb";
+	// extension: "second" ranks by exact penalty in seconds and shows times rounded up to minutes
+	private static final String PENALTY_PRECISION = "x_penalty_precision";
 
 	private String name;
+	private boolean penaltyInSeconds;
 	private String formalName;
 	private Long startTime;
 	private Long pauseTime;
@@ -139,6 +142,14 @@ public class Info extends ContestObject implements IInfo {
 
 	public Long getPenaltyTime() {
 		return penalty;
+	}
+
+	/**
+	 * Returns true if the contest ranks teams by exact (second-precision) penalty time and shows
+	 * solve times rounded up to the minute. Set via the "x_penalty_precision": "second" extension.
+	 */
+	public boolean isPenaltyInSeconds() {
+		return penaltyInSeconds;
 	}
 
 	public double getTimeMultiplier() {
@@ -275,6 +286,9 @@ public class Info extends ContestObject implements IInfo {
 		} else if (name2.equals(BANNER)) {
 			banner = parseFileReference(value);
 			return true;
+		} else if (name2.equals(PENALTY_PRECISION)) {
+			penaltyInSeconds = "second".equals(value);
+			return true;
 		}
 
 		return false;
@@ -296,6 +310,7 @@ public class Info extends ContestObject implements IInfo {
 		i.penalty = penalty;
 		i.location = location;
 		i.scoreboardType = scoreboardType;
+		i.penaltyInSeconds = penaltyInSeconds;
 		return i;
 	}
 
@@ -336,6 +351,9 @@ public class Info extends ContestObject implements IInfo {
 				props.addLiteralString(PENALTY_TIME, RelativeTime.format(penalty));
 			}
 		}
+
+		if (penaltyInSeconds)
+			props.addLiteralString(PENALTY_PRECISION, "second");
 
 		if (!Double.isNaN(timeMultiplier))
 			props.addDouble(TIME_MULTIPLIER, timeMultiplier);

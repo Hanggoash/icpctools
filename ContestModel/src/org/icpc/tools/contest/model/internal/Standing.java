@@ -5,6 +5,7 @@ import org.icpc.tools.contest.model.feed.RelativeTime;
 
 public class Standing implements IStanding {
 	private long penalty;
+	private long rankTime;
 	private int numSolved;
 	private long lastSolution;
 	private int rank;
@@ -17,12 +18,26 @@ public class Standing implements IStanding {
 	public void init(int numSolved2, long penalty2, double score2, long lastSolution2) {
 		this.numSolved = numSolved2;
 		this.penalty = penalty2;
+		this.rankTime = penalty2;
 		this.score = score2;
 		this.lastSolution = lastSolution2;
 	}
 
 	public void setPenalty(long penalty) {
 		this.penalty = penalty;
+		this.rankTime = penalty;
+	}
+
+	/**
+	 * The penalty time used for ranking. Normally the same as getTime(), but in second-precision
+	 * mode it is the exact (unrounded) penalty while getTime() is the displayed, rounded penalty.
+	 */
+	public long getRankTime() {
+		return rankTime;
+	}
+
+	public void setRankTime(long rankTime) {
+		this.rankTime = rankTime;
 	}
 
 	@Override

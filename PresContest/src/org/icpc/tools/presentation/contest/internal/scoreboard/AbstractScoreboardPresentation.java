@@ -430,7 +430,7 @@ public abstract class AbstractScoreboardPresentation extends TitledPresentation 
 		FontMetrics fm = g.getFontMetrics();
 
 		IStanding standing = getContest().getStanding(team);
-		String s = standing.getRank() + "";
+		String s = ContestUtil.formatRank(standing);
 		g.setColor(isLightMode() ? Color.BLACK : Color.WHITE);
 		g.setFont(rowItalicsFont);
 		TextImage.drawString(g, s, BORDER + (fm.stringWidth("199") - fm.stringWidth(s)) / 2, 5);

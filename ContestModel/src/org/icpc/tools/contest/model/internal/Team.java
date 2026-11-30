@@ -31,6 +31,7 @@ public class Team extends ContestObject implements ITeam {
 	private static final String KEY_LOG = "key_log";
 	private static final String TOOL_DATA = "tool_data";
 	private static final String HIDDEN = "hidden";
+	private static final String UNRANKED = "x_unranked";
 
 	private String name;
 	private String displayName;
@@ -50,6 +51,7 @@ public class Team extends ContestObject implements ITeam {
 	private FileReferenceList keylog;
 	private FileReferenceList tooldata;
 	private boolean isHidden;
+	private boolean isUnranked;
 
 	@Override
 	public ContestType getType() {
@@ -271,6 +273,11 @@ public class Team extends ContestObject implements ITeam {
 	}
 
 	@Override
+	public boolean isUnranked() {
+		return isUnranked;
+	}
+
+	@Override
 	public File resolveFileReference(String url) {
 		return FileReferenceList.resolve(url, photo, video, backup, desktop, webcam, audio, keylog, tooldata);
 	}
@@ -358,6 +365,10 @@ public class Team extends ContestObject implements ITeam {
 				isHidden = parseBoolean(value);
 				return true;
 			}
+			case UNRANKED: {
+				isUnranked = parseBoolean(value);
+				return true;
+			}
 			default:
 				return false;
 		}
@@ -385,6 +396,7 @@ public class Team extends ContestObject implements ITeam {
 		t.y = y;
 		t.rotation = rotation;
 		t.isHidden = isHidden;
+		t.isUnranked = isUnranked;
 		return t;
 	}
 
@@ -417,6 +429,8 @@ public class Team extends ContestObject implements ITeam {
 		}
 		if (isHidden)
 			props.add(HIDDEN, "true");
+		if (isUnranked)
+			props.add(UNRANKED, "true");
 	}
 
 	private static double round(double d) {

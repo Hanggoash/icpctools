@@ -15,3 +15,7 @@ SWTLauncher/lib-platform/*.jar
 !.idea/modules.xml
 !.idea/misc.xml
 !.idea/vcs.xml
+
+# real contest exports contain personal data; never commit them
+*.csv
+resolver-output/

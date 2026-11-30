@@ -34,6 +34,15 @@ public class Ranking {
 	}
 
 	/**
+	 * The penalty used for ranking: exact time in second-precision mode, otherwise the normal time.
+	 */
+	private static long rankTime(IStanding s) {
+		if (s instanceof Standing)
+			return ((Standing) s).getRankTime();
+		return s.getTime();
+	}
+
+	/**
 	 * Sort the teams based on their current standing.
 	 */
 	private static void sort(IContest contest, ITeam[] teams, IStanding[] standings, int[] order) {
@@ -49,9 +58,9 @@ public class Ranking {
 					if (si.getNumSolved() < sj.getNumSolved())
 						swap = true;
 					else if (si.getNumSolved() == sj.getNumSolved()) {
-						if (si.getTime() > sj.getTime())
+						if (rankTime(si) > rankTime(sj))
 							swap = true;
-						else if (si.getTime() == sj.getTime()) {
+						else if (rankTime(si) == rankTime(sj)) {
 							if (si.getLastSolutionTime() > sj.getLastSolutionTime())
 								swap = true;
 							else if (si.getLastSolutionTime() == sj.getLastSolutionTime()) {
@@ -94,49 +103,38 @@ public class Ranking {
 		if (numTeams == 0)
 			return;
 
-		if (contest.getScoreboardType() == ScoreboardType.SCORE) {
-			IStanding lastStanding = null;
-			for (int i = 0; i < numTeams; i++) {
-				Standing standing = (Standing) standings[order[i]];
-				if (lastStanding != null && standing.getScore() == lastStanding.getScore()
-						&& standing.getLastSolutionTime() == lastStanding.getLastSolutionTime()) {
-					standing.setRank(lastStanding.getRank());
-				} else {
-					standing.setRank(i + 1);
-					lastStanding = standing;
-				}
+		boolean score = contest.getScoreboardType() == ScoreboardType.SCORE;
+
+		// Unranked teams keep their place in the order but get rank 0 (shown as "*") and are not
+		// counted when numbering the ranked teams. Ties share the rank of the first team in the group.
+		int numRanked = 0;
+		Standing lastStanding = null;
+		for (int i = 0; i < numTeams; i++) {
+			Standing standing = (Standing) standings[order[i]];
+			if (teams[order[i]].isUnranked()) {
+				standing.setRank(0);
+				continue;
 			}
 
-			return;
-		}
+			boolean tied;
+			if (lastStanding == null)
+				tied = false;
+			else if (score)
+				tied = standing.getScore() == lastStanding.getScore()
+						&& standing.getLastSolutionTime() == lastStanding.getLastSolutionTime();
+			else
+				// round last solution time to minutes for ICPC rules?
+				tied = standing.getNumSolved() == lastStanding.getNumSolved()
+						&& rankTime(standing) == rankTime(lastStanding)
+						&& standing.getLastSolutionTime() == lastStanding.getLastSolutionTime();
 
-		int n = 0;
-		IStanding standingN = standings[order[n]];
-		while (n < numTeams) {
-			int next = n + 1;
-			IStanding standingNext = null;
-			if (next < numTeams)
-				standingNext = standings[order[next]];
-
-			// find a group
-			// round last solution time to minutes for ICPC rules?
-			while (next < numTeams && ((standingN.getNumSolved() == standingNext.getNumSolved()
-					&& standingN.getTime() == standingNext.getTime()
-					&& standingN.getLastSolutionTime() == standingNext.getLastSolutionTime()))) {
-				next++;
-				if (next < numTeams)
-					standingNext = standings[order[next]];
+			if (tied)
+				standing.setRank(lastStanding.getRank());
+			else {
+				standing.setRank(numRanked + 1);
+				lastStanding = standing;
 			}
-
-			for (int i = n; i < next; i++) {
-				Standing standingI = (Standing) standings[order[i]];
-				standingI.setRank(n + 1);
-			}
-
-			n = next;
-
-			if (n < numTeams)
-				standingN = standings[order[n]];
+			numRanked++;
 		}
 	}
 

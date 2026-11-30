@@ -632,6 +632,13 @@ public class Contest implements IContest {
 		return info.getPenaltyTime();
 	}
 
+	/**
+	 * Returns true if teams are ranked by exact penalty in seconds (see Info.isPenaltyInSeconds()).
+	 */
+	public boolean isPenaltyInSeconds() {
+		return info != null && info.isPenaltyInSeconds();
+	}
+
 	@Override
 	public double getTimeMultiplier() {
 		return info.getTimeMultiplier();
@@ -1096,7 +1103,8 @@ public class Contest implements IContest {
 						tempResults[teamIndex][problemIndex].addSubmission(this, s, j, jt);
 
 						// calculate FTS
-						if (tempFTS[problemIndex] == null && !isTeamHidden(teams[teamIndex])) {
+						if (tempFTS[problemIndex] == null && !isTeamHidden(teams[teamIndex])
+								&& !teams[teamIndex].isUnranked()) {
 							if (isSolved(s)) {
 								tempFTS[problemIndex] = s.getId();
 								tempResults[teamIndex][problemIndex].setFTS();
@@ -1114,20 +1122,26 @@ public class Contest implements IContest {
 			}
 			// sb.append((System.currentTimeMillis() - scoreTime) + "ms ");
 
+			boolean penaltyInSeconds = isPenaltyInSeconds();
 			for (int i = 0; i < numTeams; i++) {
 				int numSolved = 0;
 				long penalty = 0;
+				long rankPenalty = 0;
 				long lastSolution = -1;
 				double score = 0;
 				for (int j = 0; j < numProblems; j++) {
 					penalty += tempResults[i][j].getPenaltyTime();
+					rankPenalty += tempResults[i][j].getPenaltyTime();
 					if (tempResults[i][j].getStatus() == Status.SOLVED) {
 						long time = tempResults[i][j].getContestTime();
 						penalty += time;
+						// in second-precision mode rank by the exact solve time, not the rounded one
+						long rankTime = penaltyInSeconds ? tempResults[i][j].getExactContestTime() : time;
+						rankPenalty += rankTime;
 						numSolved++;
 						score += tempResults[i][j].getScore();
-						if (time > lastSolution)
-							lastSolution = time;
+						if (rankTime > lastSolution)
+							lastSolution = rankTime;
 					} else if (tempResults[i][j].getStatus() == Status.SUBMITTED) {
 						// For scoring contests any problem that has a score should influence the
 						// total score and the time of last submission
@@ -1142,6 +1156,7 @@ public class Contest implements IContest {
 				}
 
 				tempStandings[i].init(numSolved, penalty, score, lastSolution);
+				tempStandings[i].setRankTime(rankPenalty);
 			}
 
 			for (int i = 0; i < numTeams; i++) {

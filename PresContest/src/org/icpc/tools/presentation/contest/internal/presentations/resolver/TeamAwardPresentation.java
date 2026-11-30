@@ -387,7 +387,7 @@ public class TeamAwardPresentation extends AbstractICPCPresentation {
 			}
 
 			IStanding st = contest.getStanding(team);
-			String s = "Rank: " + st.getRank();
+			String s = "Rank: " + ContestUtil.formatRank(st);
 			g.drawString(s, width - fm.stringWidth(s) - BORDER, height - h - BORDER - fm.getHeight() * 3);
 			s = "Solved: " + st.getNumSolved();
 			g.drawString(s, width - fm.stringWidth(s) - BORDER, height - h - BORDER - fm.getHeight() * 2);
