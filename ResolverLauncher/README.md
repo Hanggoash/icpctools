@@ -6,7 +6,8 @@
 ## 使用
 
 1. 安装 Java 17 或更高版本。
-2. 解压发行包 `resolver-launcher-*.zip`，双击启动：
+2. 从 [Releases](https://github.com/Hanggoash/icpctools/releases) 下载发行包 `resolver-launcher-*.zip`，解压后双击启动
+   （启动脚本要在解压出来的文件夹里运行，不能直接用仓库里 `ResolverLauncher/scripts` 下的那份）：
    - macOS：`launcher.command`（首次打开如被拦截，右键 → 打开）
    - Windows：`launcher.bat`
    - Linux：`./launcher.sh`
@@ -62,7 +63,9 @@
 - 比赛对象 `"x_penalty_precision": "second"`：按精确到秒的罚时排名，显示时间向上取整到分钟；
 - 队伍对象 `"x_unranked": true`：显示但不参与排名（名次显示 `*`，不占名次号，不算一血）。
 
-## 构建
+## 从源码构建
+
+一般直接下载 Releases 里的发行包即可；修改了代码时才需要自己构建（需要 Java 17+ 和 Ant）：
 
 ```bash
 export JAVA_HOME=$(/usr/libexec/java_home -v 21)   # 或任意 Java 17+

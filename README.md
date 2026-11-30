@@ -15,21 +15,14 @@
 
 ## 用法
 
-1. 构建发行包（需要 Java 17+ 和 Ant）：
+1. 安装 Java 17 或更高版本。
+2. 从 [Releases](https://github.com/Hanggoash/icpctools/releases) 下载 `resolver-launcher-*.zip` 并解压。
+3. 双击启动：macOS 用 `launcher.command`，Windows 用 `launcher.bat`，Linux 用 `./launcher.sh`。
+4. 在“比赛数据”页选择 `submissions.csv`（`standings.csv` 会自动填上），核对比赛开始时间、时长和封榜时长。
+5. 按需调整奖项和滚榜参数，可以先点“预览结果…”查看最终排名和获奖名单（请勿投屏）。
+6. 点“生成并滚榜”。滚榜时按空格前进、`r` 后退、Ctrl-Q 退出。
 
-   ```bash
-   for m in SWTLauncher ContestModel PresCore PresContest Resolver; do (cd $m && ant jar); done
-   (cd ResolverLauncher && ant dist)
-   ```
-
-   生成的 `dist/resolver-launcher-*.zip` 就是完整的发行包，解压即可使用。
-
-2. 双击启动：macOS 用 `launcher.command`，Windows 用 `launcher.bat`，Linux 用 `./launcher.sh`。
-3. 在“比赛数据”页选择 `submissions.csv`（`standings.csv` 会自动填上），核对比赛开始时间、时长和封榜时长。
-4. 按需调整奖项和滚榜参数，可以先点“预览结果…”查看最终排名和获奖名单（请勿投屏）。
-5. 点“生成并滚榜”。滚榜时按空格前进、`r` 后退、Ctrl-Q 退出。
-
-数据格式、计分规则、命令行用法等详细说明见 [ResolverLauncher/README.md](ResolverLauncher/README.md)。
+数据格式、计分规则、命令行用法、从源码构建等详细说明见 [ResolverLauncher/README.md](ResolverLauncher/README.md)。
 
 ## 上游
 
