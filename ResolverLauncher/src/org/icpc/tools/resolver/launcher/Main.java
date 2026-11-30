@@ -89,6 +89,10 @@ public class Main {
 
 		out.println("比赛开始 " + res.start.format(OjData.TIME_FORMAT) + "，时长 " + res.durationMs / 60000 + " 分钟，"
 				+ data.participants.size() + " 人，" + data.submissions.size() + " 次提交，题目 " + data.problems);
+		ContestTimes est = ContestTimes.estimate(data);
+		out.println("  根据数据估计: 开始 " + est.start.format(OjData.TIME_FORMAT)
+				+ (est.startFromStandings ? "（" + est.agreeing + "/" + est.solves + " 条通过记录一致）" : "（按第一次提交估计）")
+				+ "，时长 " + est.durationMin + " 分钟");
 		for (Map.Entry<String, Settings.Handling> e : data.defaultHandling.entrySet())
 			out.println("  类别 " + (e.getKey().isEmpty() ? "（空）" : e.getKey()) + " → "
 					+ (s.categories.containsKey(e.getKey()) ? s.categories.get(e.getKey()) : e.getValue()));
@@ -111,6 +115,8 @@ public class Main {
 			return 0;
 		}
 		out.println("核对失败，与 standings.csv 不一致:");
+		for (String h : rep.hints)
+			out.println("  可能的原因: " + h);
 		List<String> errs = rep.errors;
 		for (String e : errs)
 			out.println("  " + e);

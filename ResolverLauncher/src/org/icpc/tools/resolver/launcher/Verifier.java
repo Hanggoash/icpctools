@@ -3,6 +3,7 @@ package org.icpc.tools.resolver.launcher;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -22,6 +23,8 @@ import org.icpc.tools.resolver.launcher.Settings.Handling;
  */
 public class Verifier {
 	public static class Report {
+		/** Likely causes (wrong start time or length), shown before the per-person differences. */
+		public final List<String> hints = new ArrayList<>();
 		public final List<String> errors = new ArrayList<>();
 		public final List<String> notes = new ArrayList<>();
 		public int checked;
@@ -104,13 +107,44 @@ public class Verifier {
 					if (!rank.equals(p.officialHomeRank))
 						error(rep, p.name + "：滚榜名次 " + rank + "，官方 " + data.homeRankColumn + " 是 " + p.officialHomeRank);
 				}
-				rep.notes.add("名次号已与官方 " + data.homeRankColumn + " 列逐一核对");
+				rep.notes.add("名次号已与官方 " + data.homeRankColumn + " 列对比");
 			} else
 				rep.notes.add("打星设置与官方 " + data.homeRankColumn + " 列的 * 不一致，名次号未与该列核对");
 		}
 
 		rep.checked = ordered.length;
+		if (!rep.isOk())
+			rep.hints.addAll(timeHints(data, s));
 		return rep;
+	}
+
+	/**
+	 * Compare the configured contest times with the estimate from the data and explain likely
+	 * mistakes.
+	 */
+	public static List<String> timeHints(OjData data, Settings s) {
+		List<String> hints = new ArrayList<>();
+		ContestTimes est = ContestTimes.estimate(data);
+		LocalDateTime start = s.startTime.isBlank() ? est.start : LocalDateTime.parse(s.startTime.trim(), OjData.TIME_FORMAT);
+		int duration = s.durationMin > 0 ? s.durationMin : est.durationMin;
+
+		if (est.startFromStandings && !start.equals(est.start))
+			hints.add("开始时间可能不对：根据官方榜的通过时间推算，比赛开始于 " + est.start.format(OjData.TIME_FORMAT) + "（"
+					+ est.agreeing + "/" + est.solves + " 条通过记录一致），当前设为 " + start.format(OjData.TIME_FORMAT));
+		else {
+			long lastMin = (est.lastOfficialSolveMs + 59999L) / 60000L;
+			if (est.lastOfficialSolveMs > duration * 60000L)
+				hints.add("时长可能偏短：官方榜最后一次通过在第 " + lastMin + " 分钟，当前时长只有 " + duration + " 分钟");
+			else if (duration > est.durationMin) {
+				int[] out = ContestTimes.outside(data, start, est.durationMin * 60000L);
+				int[] outNow = ContestTimes.outside(data, start, duration * 60000L);
+				int counted = out[1] - outNow[1];
+				if (counted > 0)
+					hints.add("时长可能偏长：建议 " + est.durationMin + " 分钟；当前的 " + duration + " 分钟会把之后的 " + counted
+							+ " 次提交（可能是赛后补题）算进比赛");
+			}
+		}
+		return hints;
 	}
 
 	private static boolean exactTie(IStanding a, IStanding b) {

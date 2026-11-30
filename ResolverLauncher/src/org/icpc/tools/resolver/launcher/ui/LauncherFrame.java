@@ -57,6 +57,7 @@ import org.icpc.tools.contest.model.IStanding;
 import org.icpc.tools.contest.model.ITeam;
 import org.icpc.tools.contest.model.internal.Contest;
 import org.icpc.tools.resolver.launcher.AwardGenerator.Award;
+import org.icpc.tools.resolver.launcher.ContestTimes;
 import org.icpc.tools.resolver.launcher.FeedAwards;
 import org.icpc.tools.resolver.launcher.Launcher;
 import org.icpc.tools.resolver.launcher.OjData;
@@ -85,6 +86,8 @@ public class LauncherFrame extends JFrame {
 	private final JTextField feedField = new JTextField(36);
 	private final JTextField outputField = new JTextField(36);
 	private final JLabel dataInfo = new JLabel(" ");
+	private final JLabel timeHint = new JLabel(" ");
+	private final JButton estimateButton = new JButton("按数据估计");
 	private final JTextField contestName = new JTextField(20);
 	private final JTextField startField = new JTextField(16);
 	private final JSpinner durationSpin = intSpinner(0, 0, 100000);
@@ -134,6 +137,9 @@ public class LauncherFrame extends JFrame {
 	private final JButton previewButton = new JButton("预览结果…");
 
 	private OjData data;
+	private ContestTimes estimate;
+	/** The CSV pair the start time and length were set for (new data gets a fresh estimate). */
+	private String timesForCsv = "";
 	private Process process;
 	private boolean loading;
 
@@ -238,9 +244,11 @@ public class LauncherFrame extends JFrame {
 
 		Form contest = new Form("比赛信息（CSV 中没有，根据数据预填，请核对）");
 		contest.row("比赛名称", contestName);
-		contest.row("开始时间", row(startField, new JLabel("格式 2025-12-14 13:00:00")));
+		contest.row("开始时间", row(startField, new JLabel("格式 2025-12-14 13:00:00"), estimateButton));
 		contest.row("时长（分钟）", row(durationSpin, new JLabel("封榜（分钟）"), freezeSpin, new JLabel("每次错误罚时（分钟）"),
 				penaltySpin));
+		contest.row("", timeHint);
+		estimateButton.addActionListener(e -> applyEstimate());
 
 		categoryTable.setRowHeight(26);
 		categoryTable.getColumnModel().getColumn(2).setCellEditor(new DefaultCellEditor(new JComboBox<>(Handling.values())));
@@ -335,6 +343,7 @@ public class LauncherFrame extends JFrame {
 		freezeSpin.setValue(s.freezeMin);
 		penaltySpin.setValue(s.penaltyMin);
 		savedCategories = new HashMap<>(s.categories);
+		timesForCsv = s.timesForCsv;
 
 		styleCombo.setSelectedItem(s.awardStyle);
 		for (int i = 0; i < 3; i++) {
@@ -378,6 +387,7 @@ public class LauncherFrame extends JFrame {
 		s.durationMin = (Integer) durationSpin.getValue();
 		s.freezeMin = (Integer) freezeSpin.getValue();
 		s.penaltyMin = (Integer) penaltySpin.getValue();
+		s.timesForCsv = timesForCsv;
 		s.categories.putAll(savedCategories);
 		for (int r = 0; r < categoryModel.getRowCount(); r++)
 			s.categories.put(categoryKey(r), (Handling) categoryModel.getValueAt(r, 2));
@@ -437,9 +447,12 @@ public class LauncherFrame extends JFrame {
 		String st = standingsField.getText().trim();
 		if (sub.isEmpty() || st.isEmpty() || !new File(sub).isFile() || !new File(st).isFile()) {
 			data = null;
+			estimate = null;
 			dataInfo.setText(" ");
+			refreshTimeHint();
 			return;
 		}
+		String key = csvKey(sub, st);
 		dataInfo.setText("正在读取…");
 		new SwingWorker<OjData, Void>() {
 			@Override
@@ -450,33 +463,37 @@ public class LauncherFrame extends JFrame {
 			@Override
 			protected void done() {
 				try {
-					showData(get());
+					showData(get(), key);
 				} catch (Exception e) {
 					data = null;
+					estimate = null;
 					dataInfo.setText("读取失败: " + rootMessage(e));
+					refreshTimeHint();
 				}
 			}
 		}.execute();
 	}
 
-	private void showData(OjData d) {
+	private static String csvKey(String submissions, String standings) {
+		return new File(submissions).getAbsolutePath() + "\u0000" + new File(standings).getAbsolutePath();
+	}
+
+	private void showData(OjData d, String key) {
 		data = d;
+		estimate = ContestTimes.estimate(d);
 		LocalDateTime first = d.submissions.get(0).time;
 		LocalDateTime last = d.submissions.get(d.submissions.size() - 1).time;
 		dataInfo.setText(d.participants.size() + " 人，" + d.submissions.size() + " 次提交，" + d.problems.size() + " 题（"
 				+ d.problems.get(0) + "–" + d.problems.get(d.problems.size() - 1) + "），提交时间 "
-				+ first.format(OjData.TIME_FORMAT) + " 至 " + last.toLocalTime());
+				+ first.format(OjData.TIME_FORMAT) + " 至 " + last.format(OjData.TIME_FORMAT));
 
 		loading = true;
-		if (startField.getText().isBlank())
-			startField.setText(PackageWriter.guessStart(d).format(OjData.TIME_FORMAT));
-		if ((Integer) durationSpin.getValue() == 0) {
-			try {
-				LocalDateTime start = LocalDateTime.parse(startField.getText().trim(), OjData.TIME_FORMAT);
-				durationSpin.setValue(PackageWriter.guessDurationMin(d, start));
-			} catch (Exception e) {
-				// leave it for the user
-			}
+		// the contest times belong to the data: new data gets a fresh estimate; the same data keeps
+		// whatever the user set before
+		if (!key.equals(timesForCsv) || startField.getText().isBlank() || (Integer) durationSpin.getValue() == 0) {
+			startField.setText(estimate.start.format(OjData.TIME_FORMAT));
+			durationSpin.setValue(estimate.durationMin);
+			timesForCsv = key;
 		}
 		Map<String, Handling> current = new HashMap<>(savedCategories);
 		for (int r = 0; r < categoryModel.getRowCount(); r++)
@@ -491,7 +508,55 @@ public class LauncherFrame extends JFrame {
 			categoryModel.addRow(new Object[] { cat.isEmpty() ? EMPTY_CATEGORY : cat, count, h });
 		}
 		loading = false;
+		refreshTimeHint();
 		updatePreview();
+	}
+
+	/** Use the estimated contest times (the “按数据估计” button). */
+	private void applyEstimate() {
+		if (estimate == null) {
+			error("还没有数据", "请先选择 submissions.csv 和 standings.csv。");
+			return;
+		}
+		startField.setText(estimate.start.format(OjData.TIME_FORMAT));
+		durationSpin.setValue(estimate.durationMin);
+		timesForCsv = csvKey(submissionsField.getText().trim(), standingsField.getText().trim());
+		refreshTimeHint();
+	}
+
+	/** Show the estimate and warn when the configured times disagree with the data. */
+	private void refreshTimeHint() {
+		if (estimate == null || data == null) {
+			timeHint.setText(" ");
+			return;
+		}
+		ContestTimes est = estimate;
+		StringBuilder sb = new StringBuilder("<html>根据数据估计：开始 ").append(est.start.format(OjData.TIME_FORMAT));
+		if (est.startFromStandings)
+			sb.append("（").append(est.agreeing).append("/").append(est.solves).append(" 条通过记录一致）");
+		else
+			sb.append("（官方榜没有通过时间，按第一次提交估计）");
+		sb.append("，时长 ").append(est.durationMin).append(" 分钟");
+
+		LocalDateTime start = null;
+		try {
+			start = LocalDateTime.parse(startField.getText().trim(), OjData.TIME_FORMAT);
+		} catch (Exception e) {
+			sb.append("<br><span style='color:#c62828'>⚠ 开始时间格式不对，应为 2025-12-14 13:00:00</span>");
+		}
+		int duration = (Integer) durationSpin.getValue();
+		if (start != null && duration > 0) {
+			int[] out = ContestTimes.outside(data, start, duration * 60000L);
+			if (out[0] + out[1] > 0)
+				sb.append("<br>比赛时间外的提交会被忽略：开始前 ").append(out[0]).append(" 次，结束后 ").append(out[1])
+						.append(" 次（如赛后补题）");
+			if (est.startFromStandings && !start.equals(est.start))
+				sb.append("<br><span style='color:#c62828'>⚠ 开始时间与官方榜推算的不一致，滚榜结果会对不上，可点“按数据估计”</span>");
+			else if (est.lastOfficialSolveMs > duration * 60000L)
+				sb.append("<br><span style='color:#c62828'>⚠ 时长短于官方榜最后一次通过的时间（第 ")
+						.append((est.lastOfficialSolveMs + 59999L) / 60000L).append(" 分钟）</span>");
+		}
+		timeHint.setText(sb.append("</html>").toString());
 	}
 
 	// ---------------------------------------------------------------- actions
@@ -591,9 +656,16 @@ public class LauncherFrame extends JFrame {
 			if (p.report.isOk())
 				sb.append("<b>核对通过</b>：与 standings.csv 完全一致（").append(p.report.checked).append(" 人）");
 			else {
-				sb.append("<b style='color:#c62828'>与 standings.csv 不一致，不能开始滚榜：</b>");
+				sb.append("<b style='color:#c62828'>与 standings.csv 不一致，不能开始滚榜</b>");
+				for (String h : p.report.hints)
+					sb.append("<br><b>可能的原因：").append(escape(h)).append("</b>");
+				sb.append("<br>不一致的选手：");
+				int shown = 0;
 				for (String e : p.report.errors)
-					sb.append("<br>· ").append(escape(e));
+					if (shown++ < 12)
+						sb.append("<br>· ").append(escape(e));
+				if (p.report.errors.size() > 12)
+					sb.append("<br>……共 ").append(p.report.errors.size()).append(" 条，完整列表见运行日志");
 			}
 			for (String n : p.report.notes)
 				sb.append("<br>").append(escape(n));
@@ -639,6 +711,8 @@ public class LauncherFrame extends JFrame {
 					log("注意: " + w);
 				if (p.report != null && !p.report.isOk()) {
 					log("与 standings.csv 不一致，已停止:");
+					for (String h : p.report.hints)
+						log("  可能的原因: " + h);
 					for (String e : p.report.errors)
 						log("  " + e);
 					JOptionPane.showMessageDialog(LauncherFrame.this, new JLabel(verdictText(p)), "与官方榜不一致，不能开始滚榜",
@@ -730,6 +804,7 @@ public class LauncherFrame extends JFrame {
 	private void updatePreview() {
 		if (loading)
 			return;
+		refreshTimeHint();
 		Settings s = collect();
 		File dir = Launcher.findResolverDir(s);
 		File source = Launcher.defaultOutputDir(s);

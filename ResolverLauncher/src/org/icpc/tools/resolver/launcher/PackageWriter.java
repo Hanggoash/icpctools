@@ -55,18 +55,6 @@ public class PackageWriter {
 		return h;
 	}
 
-	/** Contest start: the configured time, or the hour of the first submission. */
-	public static LocalDateTime guessStart(OjData data) {
-		return data.submissions.get(0).time.withMinute(0).withSecond(0).withNano(0);
-	}
-
-	/** Contest length: the configured length, or up to the hour after the last submission. */
-	public static int guessDurationMin(OjData data, LocalDateTime start) {
-		LocalDateTime last = data.submissions.get(data.submissions.size() - 1).time;
-		long min = (Scoring.contestTimeMs(start, last) + 59999L) / 60000L;
-		return (int) Math.max(60, (min + 59) / 60 * 60);
-	}
-
 	public static Result write(OjData data, Settings s, File dir) throws Exception {
 		return new PackageWriter().writeImpl(data, s, dir);
 	}
@@ -75,9 +63,11 @@ public class PackageWriter {
 		Result res = new Result();
 		res.dir = dir;
 		res.warnings.addAll(data.warnings);
-		res.start = s.startTime.isBlank() ? guessStart(data)
-				: LocalDateTime.parse(s.startTime.trim(), OjData.TIME_FORMAT);
-		int durationMin = s.durationMin > 0 ? s.durationMin : guessDurationMin(data, res.start);
+		ContestTimes estimate = null;
+		if (s.startTime.isBlank() || s.durationMin <= 0)
+			estimate = ContestTimes.estimate(data);
+		res.start = s.startTime.isBlank() ? estimate.start : LocalDateTime.parse(s.startTime.trim(), OjData.TIME_FORMAT);
+		int durationMin = s.durationMin > 0 ? s.durationMin : estimate.durationMin;
 		res.durationMs = durationMin * 60000L;
 		long freezeMs = Math.max(0, Math.min(s.freezeMin, durationMin)) * 60000L;
 		long penaltyMs = s.penaltyMin * 60000L;
@@ -154,11 +144,15 @@ public class PackageWriter {
 		state(res.start, null, null, null, zone);
 		boolean frozen = freezeMs <= 0;
 		LocalDateTime freezeAt = res.start.plusNanos((res.durationMs - freezeMs) * 1_000_000L);
-		int ignored = 0, pending = 0;
+		int before = 0, after = 0, pending = 0;
 		for (Submission sub : data.submissions) {
 			long t = Scoring.contestTimeMs(res.start, sub.time);
-			if (t < 0 || t > res.durationMs) {
-				ignored++;
+			if (t < 0) {
+				before++;
+				continue;
+			}
+			if (t > res.durationMs) {
+				after++;
 				continue;
 			}
 			// the resolver only counts submissions strictly before the end; the OJ counts the last second
@@ -181,8 +175,10 @@ public class PackageWriter {
 					+ str("judgement_type_id", jt) + "," + str("start_time", time) + "," + str("start_contest_time", rel(t))
 					+ "," + str("end_time", time) + "," + str("end_contest_time", rel(t)) + "}");
 		}
-		if (ignored > 0)
-			res.warnings.add(ignored + " 次提交在比赛时间之外，已忽略（请检查开始时间和时长）");
+		if (before > 0)
+			res.warnings.add(before + " 次提交在比赛开始前，已忽略");
+		if (after > 0)
+			res.warnings.add(after + " 次提交在比赛结束后（如赛后补题），已忽略");
 		if (pending > 0)
 			res.warnings.add(pending + " 次提交还没有评测结果（判决为空或等待中）；正式滚榜前需要全部评测完，测试时可勾选“测试模式”");
 

@@ -24,6 +24,8 @@ public class OjData {
 
 	private static final Pattern PROBLEM_COLUMN = Pattern.compile("[A-Z]{1,2}");
 	private static final Pattern PROBLEM_CODE = Pattern.compile("\\s*([A-Za-z]{1,2}\\d*)\\s*(\\(.*)?");
+	// solve time at the end of a standings cell: minutes:seconds, or hours:minutes:seconds
+	private static final Pattern SOLVE_TIME = Pattern.compile("(\\d+):(\\d{2})(?::(\\d{2}))?\\s*$");
 
 	public static class Participant {
 		public String key; // join key (email, or user name if there is no email column)
@@ -37,6 +39,8 @@ public class OjData {
 		public int officialPenalty;
 		public String officialRank = ""; // "#" column
 		public String officialHomeRank; // e.g. "BJTU#" column, or null if there is none
+		/** Contest-relative solve time per problem as shown in standings.csv (e.g. "+1\n54:08"). */
+		public final Map<String, Long> officialSolveMs = new LinkedHashMap<>();
 	}
 
 	public static class Submission {
@@ -148,6 +152,14 @@ public class OjData {
 				p.officialPenalty = Integer.parseInt(get(row, penaltyCol));
 			} catch (NumberFormatException e) {
 				throw new Exception("standings.csv 第 " + (i + 2) + " 行的 solved/penalty 不是数字");
+			}
+			for (String prob : problems) {
+				Matcher m = SOLVE_TIME.matcher(get(row, prob));
+				if (m.find()) {
+					long sec = m.group(3) == null ? Long.parseLong(m.group(1)) * 60 + Long.parseLong(m.group(2))
+							: Long.parseLong(m.group(1)) * 3600 + Long.parseLong(m.group(2)) * 60 + Long.parseLong(m.group(3));
+					p.officialSolveMs.put(prob, sec * 1000L);
+				}
 			}
 			participants.add(p);
 			if (!p.school.isEmpty())

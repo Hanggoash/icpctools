@@ -82,6 +82,8 @@ public class Settings {
 	public int freezeMin = 60;
 	public int penaltyMin = 20;
 	public String timeZone = ZoneId.systemDefault().getId();
+	/** The CSV pair the start time and length were set for; other data gets a fresh estimate. */
+	public String timesForCsv = "";
 
 	// categories (note column value -> handling); unknown categories use the derived default
 	public Map<String, Handling> categories = new LinkedHashMap<>();
@@ -130,6 +132,7 @@ public class Settings {
 		p.setProperty("freezeMin", freezeMin + "");
 		p.setProperty("penaltyMin", penaltyMin + "");
 		p.setProperty("timeZone", timeZone);
+		p.setProperty("timesForCsv", timesForCsv);
 		for (Map.Entry<String, Handling> e : categories.entrySet())
 			p.setProperty("category." + e.getKey(), e.getValue().name());
 		p.setProperty("awardStyle", awardStyle.name());
@@ -181,6 +184,7 @@ public class Settings {
 		s.freezeMin = parseInt(p.getProperty("freezeMin"), s.freezeMin);
 		s.penaltyMin = parseInt(p.getProperty("penaltyMin"), s.penaltyMin);
 		s.timeZone = p.getProperty("timeZone", s.timeZone);
+		s.timesForCsv = p.getProperty("timesForCsv", s.timesForCsv);
 		for (String key : p.stringPropertyNames()) {
 			if (key.startsWith("category."))
 				s.categories.put(key.substring("category.".length()),

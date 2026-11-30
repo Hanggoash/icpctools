@@ -25,8 +25,10 @@ import org.junit.runners.JUnit4;
  * 乙                    A 10:00, B 20:00                  2 solved, 30 min
  * 甲                    CE 1:00, A 5:30 -> 1530 s exact   1 solved, 26 min
  * 丙                    A 25:30         -> 1530 s exact   1 solved, 26 min (exact tie with 甲)
- * 丁                    WA                                0 solved
+ * 丁                    WA; A accepted at 1:30:00, after the end (practice) -> still 0 solved
  * </pre>
+ *
+ * The contest runs 13:00-14:00; nothing in the export says so, it has to be estimated.
  */
 @RunWith(JUnit4.class)
 public class LauncherTest {
@@ -45,7 +47,64 @@ public class LauncherTest {
 			+ "5,\"2025-01-01 13:05:30\",a,a@x,甲,A(1),Alpha,C++,Accepted\n"
 			+ "6,\"2025-01-01 13:10:00\",b,b@x,乙,A(1),Alpha,C++,Accepted\n"
 			+ "7,\"2025-01-01 13:20:00\",b,b@x,乙,B(2),Beta,C++,Accepted\n"
-			+ "8,\"2025-01-01 13:25:30\",c,c@x,丙,A(1),Alpha,C++,Accepted\n";
+			+ "8,\"2025-01-01 13:25:30\",c,c@x,丙,A(1),Alpha,C++,Accepted\n"
+			+ "9,\"2025-01-01 14:30:00\",d,d@x,丁,A(1),Alpha,C++,Accepted\n";
+
+	private static OjData load() throws Exception {
+		File dir = Files.createTempDirectory("launcher-test").toFile();
+		return OjData.load(write(dir, "submissions.csv", SUBMISSIONS), write(dir, "standings.csv", STANDINGS));
+	}
+
+	@Test
+	public void testEstimateContestTimes() throws Exception {
+		ContestTimes t = ContestTimes.estimate(load());
+		// the start comes from the official solve times, not from the first submission (13:01)
+		assertTrue(t.startFromStandings);
+		assertEquals("2025-01-01 13:00:00", t.start.format(OjData.TIME_FORMAT));
+		assertEquals(6, t.solves);
+		assertEquals(6, t.agreeing);
+		// last official solve 25:30 -> rounded up to the half hour; the lone 14:30 submission is ignored
+		assertEquals(30, t.durationMin);
+	}
+
+	@Test
+	public void testEstimatedTimesVerify() throws Exception {
+		OjData data = load();
+		Settings s = new Settings(); // blank start and length: use the estimate
+		File out = Files.createTempDirectory("launcher-test-out").toFile();
+		PackageWriter.Result res = PackageWriter.write(data, s, out);
+		Verifier.Report rep = Verifier.verify(data, s, out);
+		assertTrue(rep.errors.toString(), rep.isOk());
+		assertTrue(res.warnings.toString(), res.warnings.toString().contains("1 次提交在比赛结束后"));
+	}
+
+	@Test
+	public void testWrongStartTimeIsExplained() throws Exception {
+		OjData data = load();
+		Settings s = new Settings();
+		s.startTime = "2025-04-13 13:00:00"; // a different contest's date
+		s.durationMin = 300;
+		File out = Files.createTempDirectory("launcher-test-out").toFile();
+		PackageWriter.write(data, s, out);
+		Verifier.Report rep = Verifier.verify(data, s, out);
+		assertTrue(!rep.isOk());
+		assertEquals(1, rep.hints.size());
+		assertTrue(rep.hints.get(0), rep.hints.get(0).contains("开始时间可能不对"));
+		assertTrue(rep.hints.get(0), rep.hints.get(0).contains("2025-01-01 13:00:00"));
+	}
+
+	@Test
+	public void testTooLongDurationIsExplained() throws Exception {
+		OjData data = load();
+		Settings s = new Settings();
+		s.startTime = "2025-01-01 13:00:00";
+		s.durationMin = 120; // swallows 丁's practice submission at 14:30
+		File out = Files.createTempDirectory("launcher-test-out").toFile();
+		PackageWriter.write(data, s, out);
+		Verifier.Report rep = Verifier.verify(data, s, out);
+		assertTrue(!rep.isOk());
+		assertTrue(rep.hints.toString(), rep.hints.toString().contains("时长可能偏长"));
+	}
 
 	private static File write(File dir, String name, String text) throws Exception {
 		File f = new File(dir, name);
