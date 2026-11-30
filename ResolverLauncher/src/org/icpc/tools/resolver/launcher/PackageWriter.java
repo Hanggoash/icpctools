@@ -97,7 +97,14 @@ public class PackageWriter {
 				res.eligible.add(p.key);
 		}
 		res.ranked = Scoring.rank(visible);
-		res.awards = AwardGenerator.generate(s, res.ranked, res.eligible, data.problems, res.teamIds);
+		List<AwardGenerator.Entry> entries = new ArrayList<>();
+		for (TeamResult r : res.ranked) {
+			AwardGenerator.Entry e = new AwardGenerator.Entry(res.teamIds.get(r.participant.key),
+					res.eligible.contains(r.participant.key), r.solved, r.exactPenaltyMs);
+			e.solveTimes.putAll(r.solveTimeMs);
+			entries.add(e);
+		}
+		res.awards = AwardGenerator.generate(s, entries, data.problems);
 
 		// contest objects
 		obj("contests", "contest", "{" + str("id", "contest") + "," + str("name", s.contestName) + ","

@@ -1,20 +1,39 @@
 package org.icpc.tools.resolver.launcher;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
-import org.icpc.tools.resolver.launcher.Scoring.TeamResult;
 import org.icpc.tools.resolver.launcher.Settings.QuotaMode;
 
 /**
- * Builds the awards from the OJ-rule results. Only award-eligible participants who solved at
- * least one problem can win anything.
+ * Builds the awards from a final ranking. Only award-eligible participants who solved at least
+ * one problem can win anything.
  */
 public class AwardGenerator {
 	/** Award ids the resolver recognises: medal tiers keep the medal colours whatever the citation. */
 	private static final String[] TIER_IDS = { "gold-medal", "silver-medal", "bronze-medal" };
+
+	/** One row of the final ranking, as far as awards are concerned. */
+	public static class Entry {
+		public final String teamId;
+		public final boolean eligible;
+		public final int solved;
+		public final long rankPenalty; // exact penalty used for ranking (ties compare this)
+		public final Map<String, Long> solveTimes = new LinkedHashMap<>(); // problem -> exact solve time
+
+		public Entry(String teamId, boolean eligible, int solved, long rankPenalty) {
+			this.teamId = teamId;
+			this.eligible = eligible;
+			this.solved = solved;
+			this.rankPenalty = rankPenalty;
+		}
+
+		boolean tiedWith(Entry o) {
+			return solved == o.solved && rankPenalty == o.rankPenalty;
+		}
+	}
 
 	public static class Award {
 		public final String id;
@@ -40,16 +59,14 @@ public class AwardGenerator {
 	}
 
 	/**
-	 * @param ranked all visible results, best first
-	 * @param eligible keys of participants that can receive awards
-	 * @param problems problem labels in order
+	 * @param ranked the final ranking, best first
+	 * @param problems problem ids in order
 	 */
-	public static List<Award> generate(Settings s, List<TeamResult> ranked, Set<String> eligible, List<String> problems,
-			Map<String, String> teamIds) {
-		List<TeamResult> candidates = new ArrayList<>();
-		for (TeamResult r : ranked)
-			if (eligible.contains(r.participant.key) && r.solved > 0)
-				candidates.add(r);
+	public static List<Award> generate(Settings s, List<Entry> ranked, List<String> problems) {
+		List<Entry> candidates = new ArrayList<>();
+		for (Entry e : ranked)
+			if (e.eligible && e.solved > 0)
+				candidates.add(e);
 
 		List<Award> awards = new ArrayList<>();
 		int[] sizes = tierSizes(s, candidates.size());
@@ -60,14 +77,14 @@ public class AwardGenerator {
 		// rank among candidates; ties share the better rank, so a tie across a cutoff gets the higher tier
 		int rank = 0;
 		for (int i = 0; i < candidates.size(); i++) {
-			TeamResult r = candidates.get(i);
-			if (i == 0 || !r.tiedWith(candidates.get(i - 1)))
+			Entry e = candidates.get(i);
+			if (i == 0 || !e.tiedWith(candidates.get(i - 1)))
 				rank = i + 1;
 			int cutoff = 0;
 			for (int t = 0; t < 3; t++) {
 				cutoff += sizes[t];
 				if (rank <= cutoff) {
-					tiers[t].teamIds.add(teamIds.get(r.participant.key));
+					tiers[t].teamIds.add(e.teamId);
 					break;
 				}
 			}
@@ -75,9 +92,9 @@ public class AwardGenerator {
 
 		if (s.champion && !candidates.isEmpty()) {
 			Award winner = new Award("winner", s.championCitation);
-			for (TeamResult r : candidates)
-				if (r.tiedWith(candidates.get(0)))
-					winner.teamIds.add(teamIds.get(r.participant.key));
+			for (Entry e : candidates)
+				if (e.tiedWith(candidates.get(0)))
+					winner.teamIds.add(e.teamId);
 			awards.add(winner);
 		}
 		for (Award a : tiers)
@@ -86,15 +103,15 @@ public class AwardGenerator {
 
 		if (s.firstToSolve) {
 			for (String p : problems) {
-				TeamResult first = null;
-				for (TeamResult r : candidates) {
-					Long t = r.solveTimeMs.get(p);
-					if (t != null && (first == null || t < first.solveTimeMs.get(p)))
-						first = r;
+				Entry first = null;
+				for (Entry e : candidates) {
+					Long t = e.solveTimes.get(p);
+					if (t != null && (first == null || t < first.solveTimes.get(p)))
+						first = e;
 				}
 				if (first != null) {
 					Award a = new Award("first-to-solve-" + p, p + " 题一血");
-					a.teamIds.add(teamIds.get(first.participant.key));
+					a.teamIds.add(first.teamId);
 					awards.add(a);
 				}
 			}

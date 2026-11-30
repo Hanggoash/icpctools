@@ -64,11 +64,6 @@ public class Scoring {
 		TeamResult(Participant p) {
 			participant = p;
 		}
-
-		/** Same problems solved and the same exact penalty: a tie under the OJ's rule. */
-		public boolean tiedWith(TeamResult o) {
-			return solved == o.solved && exactPenaltyMs == o.exactPenaltyMs;
-		}
 	}
 
 	public static long contestTimeMs(LocalDateTime start, LocalDateTime t) {

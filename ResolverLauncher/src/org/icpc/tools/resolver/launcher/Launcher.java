@@ -15,8 +15,9 @@ public class Launcher {
 	public static File defaultOutputDir(Settings s) {
 		if (s.outputDir != null && !s.outputDir.isBlank())
 			return new File(s.outputDir.trim());
-		File csv = new File(s.submissionsCsv.trim()).getAbsoluteFile();
-		return new File(csv.getParentFile(), "resolver-output");
+		String input = s.inputMode == Settings.InputMode.FEED ? s.feedFile : s.submissionsCsv;
+		File f = new File(input.trim()).getAbsoluteFile();
+		return new File(f.getParentFile(), "resolver-output");
 	}
 
 	static boolean isResolverDir(File dir) {
