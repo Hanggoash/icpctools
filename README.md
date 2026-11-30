@@ -1,128 +1,36 @@
-![platforms](https://img.shields.io/badge/platforms-macos|linux|windows-lightgrey.svg)
-[![ICPC Software License](https://img.shields.io/badge/license-ICPC%20Software%20License-brightgreen.svg)](https://github.com/icpctools/icpctools/blob/main/LICENSE)
-[![pipeline status](https://gitlab.com/icpctools/icpctools/badges/main/pipeline.svg)](https://gitlab.com/icpctools/icpctools/commits/main)
+# ICPC 滚榜启动器
 
-Welcome to the ICPC Tools!
-==========================
+给 ICPC Resolver 加的图形界面和学校 OJ 数据转换器，用于校内比赛结束后的滚榜。
+在窗口里选好数据、设好奖项和参数，点一下就开始滚榜，不用再敲命令。
 
-The ICPC Tools are a set of tools to support running programming contests. For the latest downloads, please go to the [ICPC Tools website](https://tools.icpc.global).
+## 功能
 
-Each of the ICPC tools can be used individually, or together in any combination. They are all designed to support
-the REST-based [Contest API](https://ccs-specs.icpc.io/2026-01/contest_api) as defined by the Competitive Learning Initiative (CLI).
-Some features require extensions to the specification, and those are described [here](doc/spec-extensions.md).
+- **图形界面**：中文界面，覆盖 Resolver 的全部命令行参数（手动起始名次、速度、分界线、显示屏幕、字体、队名格式等），可保存和读取多套配置。
+- **OJ 数据转换**：直接读取学校 OJ 导出的 `submissions.csv` 和 `standings.csv`，生成 Resolver 能用的比赛数据。
+- **与官方榜一致**：按 OJ 的规则计分（按秒计罚时，编译错误也罚时），生成后逐人核对题数、罚时、顺序和名次；不一致就不允许开始滚榜。
+- **打星选手**：显示但不评奖，名次显示 `*` 且不占名次号。
+- **奖项**：金银铜牌或一二三等奖，名额按人数或按比例，另有一血和冠军展示。
+- **图标**：正式选手显示校徽，打星选手显示星星，都可以替换。
+- **跨平台**：macOS、Windows、Linux，需要 Java 17 或更高版本。
 
-These tools were built to support the
-[International Collegiate Programming Contest (ICPC)](https://icpc.global) World Finals and have been used there for many years, but
-the intention is that they are usable for local and regional contests as well.
+## 用法
 
-## The ICPC Tools
+1. 构建发行包（需要 Java 17+ 和 Ant）：
 
-Tool | Description
---- | ---
-Balloon Utility | Manages and prints which teams to award a balloon
-Contest Data Server (CDS) | Single-point URL services for accessing all contest data
-Presentation | Animated display of scoreboards or other contest data
-Presentation Admin | Remote administration of multiple presentations (requires the CDS)
-Resolver | Animated reveal of final contest results
-Coach View | Ability to remotely see the webcam and desktop of a team
-Problem Set Editor | Generate/Edit YAML descriptions of problem sets for input to CLICS-compatible Contest Control Systems.
-Contest Utilities | A variety of useful contest-related utilities: event feed validation, scoreboard comparison, floor map generators, and more!
+   ```bash
+   for m in SWTLauncher ContestModel PresCore PresContest Resolver; do (cd $m && ant jar); done
+   (cd ResolverLauncher && ant dist)
+   ```
 
-## Contest Control System Compatibility
+   生成的 `dist/resolver-launcher-*.zip` 就是完整的发行包，解压即可使用。
 
-The ICPC Tools are built to work with any Contest Control System (CCS) that supports the REST-based [Contest API](https://ccs-specs.icpc.io/2026-01/contest_api).
+2. 双击启动：macOS 用 `launcher.command`，Windows 用 `launcher.bat`，Linux 用 `./launcher.sh`。
+3. 在“比赛数据”页选择 `submissions.csv`（`standings.csv` 会自动填上），核对比赛开始时间、时长和封榜时长。
+4. 按需调整奖项和滚榜参数，可以先点“预览结果…”查看最终排名和获奖名单（请勿投屏）。
+5. 点“生成并滚榜”。滚榜时按空格前进、`r` 后退、Ctrl-Q 退出。
 
-To be more specific, the only part of the Contest API that is strictly required is the event feed and any file
-references that the feed refers to. If your CCS correctly supports the event feed, then all of the ICPC Tools will
-work even if the rest of the API is not implemented. The one exception to this is the CDS' and contest utility support
-for comparing scoreboards - to compare a scoreboard, the CCS must have one, of course!
+数据格式、计分规则、命令行用法等详细说明见 [ResolverLauncher/README.md](ResolverLauncher/README.md)。
 
-The most popular CCSs that have been tested and successfully used at multiple contests with the ICPC Tools are listed here:
+## 上游
 
-* [DOMjudge](https://www.domjudge.org)
-* [Kattis](https://www.kattis.com)
-* [PC^2](https://pc2ccs.github.io)
-
-## Java and Contest API Version Compatibility
-
-The table below shows the minimum Java version supported by each release of the tools. Java is backward compatible so
-we'd generally recommend running on the latest LTS version.
-
-The Contest API is not 100% backward compatible, so you should match the Contest API supported by your CCS.
-However, the breakage is usually small and the tools attempt to read from older sources, so you may be able
-to use newer tools depending on your use.
-
-Version | Java Version | Contest API
---- | --- | ---
-2.4 | Java 8 minimum | 2021-11
-2.5 | Java 11 minimum | 2022-07
-2.6 | Java 17 minimum | 2023-06 (+ draft support for 2026-01)
-2.7 | Java 17 minimum | 2026-01 (2023-06 API available at /api/2023-06/)
-
-## Contributing
-
-The ICPC Tools are developed, tested, and maintained by a group of ICPC volunteers. Bug reports, feature requests,
-and even just knowing what worked or didn't for your contest are always appreciated. Pull requests are also welcome,
-but if you want to implement a big feature it might be best to first create an issue to discuss it.
-
-To become a committer you must have a history of high quality bug reports, PRs, and be approved by the ICPC Tools team.
-
-## Development
-
-### Using Eclipse
-
-You can use [Eclipse](https://www.eclipse.org) to develop and debug the ICPC Tools.
-We will add information on how to run and debug later.
-
-### Using IntelliJ IDEA
-
-See [the IntelliJ IDEA specific documentation](doc/intellij-idea.md).
-
-### Using the CDS docker image
-
-A [Docker image](https://ghcr.io/icpctools/cds) is provided to run the CDS without having to install it yourself.
-
-#### Running it
-
-The basic way to run it, is to run
-
-```bash
-docker run --name cds --rm -it  -p 8080:8080 -p 8443:8443 -e CCS_URL=https://www.domjudge.org/demoweb/api/contests/nwerc18 -e CCS_USER=admin -e CCS_PASSWORD=admin ghcr.io/icpctools/cds:2.7.1359
-```
-
-Replace `https://www.domjudge.org/demoweb/api/contests/nwerc18` with your CCS contest API URL, `CCS_USER` with a user with admin privileges to the CCS URL, `CCS_PASSWORD` with the password for the given user and `2.7.1359` with the version of the CDS you want to run.
-
-Now you can access the CDS at https://localhost:8443/.
-
-*Note*: this will use default credentials for all users, so it is recommended to change them. This can be done using environment variables or overwriting the `users.xml` file.
-
-#### Environment variables
-
-* `ADMIN_PASSWORD`: the password for the user with admin privileges.
-* `PRESADMIN_PASSWORD`: the password for the user with presentation admin privileges.
-* `BLUE_PASSWORD`: the password for the user with blue privileges.
-* `BALLOON_PASSWORD`: the password for the user with balloon privileges.
-* `PUBLIC_PASSWORD`: the password for the user with public privileges.
-* `PRESENTATION_PASSWORD`: the password for the user with presentation privileges.
-* `MYICPC_PASSWORD`: the password for the user with MyICPC privileges.
-* `LIVE_PASSWORD`: the password for the user with Live privileges.
-* `CCS_URL`: the URL to a CCS contest.
-* `CCS_USER`: the user that has admin access to `CCS_URL`.
-* `CCS_PASSWORD`: the password for `CCS_USER`.
-
-#### Overwriting config files
-
-* If you want to supply your own `users.xml`, mount a file at `/opt/wlp/usr/servers/cds/users.xml`.
-* If you want to supply your own `cdsConfig.xml`, mount a file at `/opt/wlp/usr/servers/cds/config/cdsConfig.xml`.
-
-#### Contest data directory
-
-The contest data directory is located at `/contest` so you can mount that as a volume if you want to store the data or use team photos, organization logos, banners or any other files.
-
-## License
-
-All of the tools are provided under the included license and are "Free as in Beer". We welcome you to use
-and enjoy them, but if you ever run into anyone who has contributed to them - Tim, John, Nicky, Sam, Troy, etc.
-we would greatly appreciate it if you'd buy us a beer, a stroopwafel, or some other suitable token!
-
-All ICPC Tools are Copyright © by the ICPC.
+本项目 fork 自 [icpctools/icpctools](https://github.com/icpctools/icpctools)，遵循其 [ICPC Software License](LICENSE)。
