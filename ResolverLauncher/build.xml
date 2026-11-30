@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<project basedir="." default="dist" name="org.icpc.tools.resolver.launcher">
+   <property name="contest.model" value="../ContestModel"/>
+   <property name="resolver" value="../Resolver"/>
+   <import file="${contest.model}/common.xml"/>
+   <property name="title" value="ICPC Resolver Launcher"/>
+   <property name="jar.name" value="resolverLauncher"/>
+   <!-- compile against the contest model (and everything the resolver ships with) -->
+   <target name="stage">
+      <copy todir="staging">
+         <fileset dir="${resolver}/staging"/>
+      </copy>
+   </target>
+   <!-- package the resolver together with the launcher (no PDF docs needed) -->
+   <target name="dist" depends="jar,version">
+      <mkdir dir="./../dist"/>
+      <property name="zip.path" value="./../dist/resolver-launcher-${version}.${build.number}.zip"/>
+      <zip destfile="${zip.path}">
+         <zipfileset dir="staging" filemode="755" prefix="lib"/>
+         <zipfileset dir="lib" filemode="755" prefix="lib" excludes="**/BUILD"/>
+         <zipfileset dir="./.." includes="LICENSE"/>
+         <zipfileset dir="${resolver}/scripts" filemode="755"/>
+         <zipfileset dir="scripts" filemode="755"/>
+      </zip>
+      <checksum file="${zip.path}" algorithm="SHA-256" fileext=".sha256"/>
+   </target>
+</project>
