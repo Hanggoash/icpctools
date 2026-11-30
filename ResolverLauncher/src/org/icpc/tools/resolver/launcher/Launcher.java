@@ -74,6 +74,8 @@ public class Launcher {
 			a.add("--advanceLine");
 			a.add(s.advanceLine + "");
 		}
+		if (s.awardLines)
+			a.add("--awardLines");
 		if (s.display > 1) {
 			a.add("--display");
 			a.add(s.display + "");

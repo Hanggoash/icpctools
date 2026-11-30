@@ -84,6 +84,7 @@ public class Resolver {
 	private boolean test;
 	private boolean lightMode;
 	private int advanceLineRow;
+	private boolean awardLines;
 	private String displayName;
 	private String[] groupList;
 	private String[] problemList;
@@ -134,6 +135,9 @@ public class Resolver {
 		System.out.println("         Use light mode");
 		System.out.println("     --advanceLine row");
 		System.out.println("         Draw a line below the given row, e.g. to show the advancement cut-off");
+		System.out.println("         (unranked teams are not counted)");
+		System.out.println("     --awardLines");
+		System.out.println("         Draw a gold, silver and bronze line below each medal tier");
 		System.out.println("     --side");
 		System.out.println("         displays logos, suitable for a lower resolution/side display");
 		System.out.println("         when used with a CDS in distributed mode");
@@ -234,6 +238,7 @@ public class Resolver {
 
 			ui[i] = createUI(steps);
 			ui[i].setAdvanceLineRow(advanceLineRow);
+			ui[i].setAwardLines(awardLines);
 			contestIds[i] = cs.getContestId();
 
 			i++;
@@ -451,6 +456,9 @@ public class Resolver {
 			else
 				advanceLineRow = row;
 
+		} else if ("--awardLines".equalsIgnoreCase(option)) {
+			ArgumentParser.expectNoOptions(option, options);
+			awardLines = true;
 		} else {
 			// the argument read from the command line was unrecognized...
 			return false;

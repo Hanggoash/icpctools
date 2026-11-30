@@ -103,6 +103,7 @@ public class ResolverUI {
 	private Screen screen = Screen.MAIN;
 	private boolean showInfo;
 	private int advanceLineRow;
+	private boolean awardLines;
 	private boolean pauseScroll = false;
 
 	private ClickListener listener;
@@ -308,6 +309,7 @@ public class ResolverUI {
 			scoreboardPresentation.setShowSubmissionInfo(true);
 		scoreboardPresentation.setProperty("clockOff");
 		scoreboardPresentation.setAdvanceLineRow(advanceLineRow);
+		scoreboardPresentation.setAwardLines(awardLines);
 		scoreboardPresentation.setContest(contest);
 
 		judgePresentation = new JudgePresentation2() {
@@ -476,6 +478,17 @@ public class ResolverUI {
 		advanceLineRow = row;
 		if (scoreboardPresentation != null)
 			scoreboardPresentation.setAdvanceLineRow(row);
+	}
+
+	/**
+	 * Draw a line in the medal colours below each medal tier. Must be called before display().
+	 *
+	 * @param b true to draw the lines
+	 */
+	public void setAwardLines(boolean b) {
+		awardLines = b;
+		if (scoreboardPresentation != null)
+			scoreboardPresentation.setAwardLines(b);
 	}
 
 	private void setScrollSpeedFactorImpl(double d) {

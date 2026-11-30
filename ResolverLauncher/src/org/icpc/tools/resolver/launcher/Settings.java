@@ -107,6 +107,7 @@ public class Settings {
 	public int singleStep = 10; // 0: off
 	public double speed = 1.0;
 	public int advanceLine = 0; // 0: off
+	public boolean awardLines = true; // gold/silver/bronze line below each award tier
 	public int display = 1;
 	public int rowDisplayOffset = 4;
 	public String displayName = "{team.name}（{org.name}）";
@@ -151,6 +152,7 @@ public class Settings {
 		p.setProperty("singleStep", singleStep + "");
 		p.setProperty("speed", speed + "");
 		p.setProperty("advanceLine", advanceLine + "");
+		p.setProperty("awardLines", awardLines + "");
 		p.setProperty("display", display + "");
 		p.setProperty("rowDisplayOffset", rowDisplayOffset + "");
 		p.setProperty("displayName", displayName);
@@ -206,6 +208,7 @@ public class Settings {
 		s.singleStep = parseInt(p.getProperty("singleStep"), s.singleStep);
 		s.speed = parseDouble(p.getProperty("speed"), s.speed);
 		s.advanceLine = parseInt(p.getProperty("advanceLine"), s.advanceLine);
+		s.awardLines = Boolean.parseBoolean(p.getProperty("awardLines", s.awardLines + ""));
 		s.display = parseInt(p.getProperty("display"), s.display);
 		s.rowDisplayOffset = parseInt(p.getProperty("rowDisplayOffset"), s.rowDisplayOffset);
 		s.displayName = p.getProperty("displayName", s.displayName);

@@ -62,7 +62,12 @@ public abstract class AbstractScoreboardPresentation extends TitledPresentation 
 
 	protected boolean showMedals = false;
 	protected int advanceLineRow = 0;
+	protected boolean awardLines = false;
 	protected String selectedProblemId;
+
+	// colours of the award cut-off lines (first, second and third tier)
+	private static final Color[] AWARD_LINE_COLORS = { new Color(255, 215, 0), new Color(192, 192, 200),
+			new Color(205, 127, 50) };
 
 	protected static final Color BG_COLOR = new Color(60, 60, 60);
 
@@ -301,13 +306,47 @@ public abstract class AbstractScoreboardPresentation extends TitledPresentation 
 	}
 
 	/**
-	 * Draw a line below the given number of rows, e.g. to mark the last team that advances to the
-	 * next contest.
+	 * Draw a line below the given number of ranked teams, e.g. to mark the last team that advances
+	 * to the next contest. Unranked teams are not counted.
 	 *
-	 * @param row the number of rows above the line, or 0 for no line
+	 * @param row the number of ranked teams above the line, or 0 for no line
 	 */
 	public void setAdvanceLineRow(int row) {
 		advanceLineRow = Math.max(0, row);
+	}
+
+	/**
+	 * Draw a line below each medal tier (gold, silver, bronze) in its own colour. The positions come
+	 * from the number of teams in each medal award; unranked teams are not counted.
+	 *
+	 * @param b true to draw the lines
+	 */
+	public void setAwardLines(boolean b) {
+		awardLines = b;
+	}
+
+	/**
+	 * The row of the n-th ranked team in the current order (unranked teams are skipped), or -1.
+	 */
+	private int rowOfRankedTeam(int n) {
+		if (n <= 0)
+			return -1;
+		ITeam[] teams = getContest().getOrderedTeams();
+		int count = 0;
+		for (int i = 0; i < teams.length; i++) {
+			if (teams[i].isUnranked())
+				continue;
+			count++;
+			if (count == n)
+				return i;
+		}
+		return -1;
+	}
+
+	private void drawLine(Graphics2D g, int x, Color c) {
+		int h = Math.max(3, (int) (rowHeight / 10));
+		g.setColor(c);
+		g.fillRect(x, (int) rowHeight - h, width, h);
 	}
 
 	@Override
@@ -370,10 +409,18 @@ public abstract class AbstractScoreboardPresentation extends TitledPresentation 
 		}
 
 		// advancement line along the bottom of the last advancing row
-		if (advanceLineRow > 0 && row == advanceLineRow - 1) {
-			int h = Math.max(3, (int) (rowHeight / 10));
-			g.setColor(ICPCColors.YELLOW);
-			g.fillRect(x, (int) rowHeight - h, width, h);
+		if (advanceLineRow > 0 && row == rowOfRankedTeam(advanceLineRow))
+			drawLine(g, x, ICPCColors.YELLOW);
+
+		// one line below each medal tier
+		if (awardLines && awards != null) {
+			int[] num = AwardUtil.getMedalCounts(contest);
+			int cumulative = 0;
+			for (int i = 0; i < 3; i++) {
+				cumulative += num[i];
+				if (num[i] > 0 && row == rowOfRankedTeam(cumulative))
+					drawLine(g, x, AWARD_LINE_COLORS[i]);
+			}
 		}
 	}
 

@@ -119,6 +119,7 @@ public class LauncherFrame extends JFrame {
 	private final JSpinner singleStepSpin = intSpinner(10, 0, 100000);
 	private final JSpinner speedSpin = new JSpinner(new SpinnerNumberModel(1.0, 0.1, 20.0, 0.5));
 	private final JSpinner advanceLineSpin = intSpinner(0, 0, 100000);
+	private final JCheckBox awardLinesCheck = new JCheckBox("在各奖项分界处划线（第一、二、三档分别为金、银、铜色）");
 	private final JComboBox<String> displayCombo = new JComboBox<>();
 	private final JComboBox<String> fontCombo = new JComboBox<>();
 	private final JTextField displayNameField = new JTextField(24);
@@ -317,7 +318,9 @@ public class LauncherFrame extends JFrame {
 		look.row("显示在", row(displayCombo, new JLabel("接投影时选第 2 块屏幕")));
 		look.row("字体", fontCombo);
 		look.row("队名格式", row(displayNameField, new JLabel("可用 {team.name} {org.name} {org.formal_name}")));
-		look.row("分界线", row(advanceLineSpin, new JLabel("在这一名下面画线；0 = 不画")));
+		look.row("奖项分界线", awardLinesCheck);
+		look.row("自定义分界线", row(advanceLineSpin, new JLabel("在第几名下面再画一条黄线；0 = 不画")));
+		look.row("", new JLabel("分界线的名次只数正式选手，打星选手不计入"));
 		look.row("名次行上移", row(rowOffsetSpin, new JLabel("行，获奖者站在台上挡住屏幕下方时调大（默认 4）")));
 		look.row("", row(lightCheck, infoCheck));
 
@@ -360,6 +363,7 @@ public class LauncherFrame extends JFrame {
 		singleStepSpin.setValue(s.singleStep);
 		speedSpin.setValue(s.speed);
 		advanceLineSpin.setValue(s.advanceLine);
+		awardLinesCheck.setSelected(s.awardLines);
 		displayCombo.setSelectedIndex(Math.max(0, Math.min(displayCombo.getItemCount() - 1, s.display - 1)));
 		fontCombo.setSelectedItem(s.font);
 		displayNameField.setText(s.displayName);
@@ -407,6 +411,7 @@ public class LauncherFrame extends JFrame {
 		s.singleStep = (Integer) singleStepSpin.getValue();
 		s.speed = ((Number) speedSpin.getValue()).doubleValue();
 		s.advanceLine = (Integer) advanceLineSpin.getValue();
+		s.awardLines = awardLinesCheck.isSelected();
 		s.display = displayCombo.getSelectedIndex() + 1;
 		Object font = fontCombo.getEditor().getItem();
 		s.font = font == null ? "" : font.toString().trim();
