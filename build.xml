@@ -9,6 +9,7 @@
       <ant dir="BalloonUtility"/>
       <ant dir="PresContest"/>
       <ant dir="Resolver"/>
+      <ant dir="ResolverLauncher"/>
       <ant dir="CDS"/>
       <ant dir="CoachView"/>
       <ant dir="PresAdmin"/>

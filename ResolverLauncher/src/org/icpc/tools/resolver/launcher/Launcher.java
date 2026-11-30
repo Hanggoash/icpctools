@@ -46,8 +46,16 @@ public class Launcher {
 	}
 
 	public static String javaExecutable() {
-		String exe = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win") ? "java.exe" : "java";
-		File f = new File(new File(System.getProperty("java.home"), "bin"), exe);
+		File bin = new File(System.getProperty("java.home"), "bin");
+		if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")) {
+			// javaw: no extra console window behind the resolver (output still reaches the log)
+			File f = new File(bin, "javaw.exe");
+			if (f.isFile())
+				return f.getAbsolutePath();
+			f = new File(bin, "java.exe");
+			return f.isFile() ? f.getAbsolutePath() : "java";
+		}
+		File f = new File(bin, "java");
 		return f.isFile() ? f.getAbsolutePath() : "java";
 	}
 
